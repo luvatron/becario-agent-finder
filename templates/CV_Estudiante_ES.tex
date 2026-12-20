@@ -1,0 +1,115 @@
+%-------------------------
+% Plantilla de CV Universitario (1 página, compatible con ATS)
+% Adaptable a cualquier carrera — Listo para compilar en Overleaf (pdfLaTeX)
+%-------------------------
+
+\documentclass[letterpaper,10pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{lmodern}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage[left=0.55in,right=0.55in,top=0.45in,bottom=0.45in]{geometry}
+
+\definecolor{accent}{RGB}{24, 58, 98}
+
+\titleformat{\section}{
+  \vspace{-6pt}\scshape\raggedright\large\bfseries\color{accent}
+}{}{0em}{}[\color{accent}\titlerule \vspace{-4pt}]
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+\begin{document}
+
+%---------- ENCABEZADO ----------
+\begin{center}
+    {\LARGE \textbf{Tu Nombre Completo}} \\[4pt]
+    \small
+    Ciudad, Estado $\;|\;$
+    \href{mailto:tu.correo@ejemplo.com}{tu.correo@ejemplo.com} $\;|\;$
+    +52 XX XXXX XXXX \\[2pt]
+    \href{https://www.linkedin.com/in/tu-usuario/}{linkedin.com/in/tu-usuario}
+    % Opcional: agrega tu portafolio o GitHub si aplica a tu carrera
+    % $\;|\;$ \href{https://github.com/tu-usuario}{github.com/tu-usuario}
+\end{center}
+\vspace{-6pt}
+
+%---------- PERFIL PROFESIONAL ----------
+\section{Perfil Profesional}
+\small
+Estudiante activo de la \textbf{[Nombre de tu Licenciatura o Ingeniería] ([Universidad])} con enfoque en \textbf{[Área objetivo 1], [Área objetivo 2] y [Área objetivo 3]}. Experiencia práctica en [menciona 2–3 herramientas o proyectos clave de tu carrera]. \textbf{Disponibilidad de [X] horas diarias (turno [matutino/vespertino], con flexibilidad escolar)} para integrarme como becario/practicante en modalidad [híbrida, presencial o remota].
+\vspace{-2pt}
+
+%---------- EDUCACIÓN ----------
+\section{Educación}
+\begin{tabularx}{\textwidth}{@{}X r@{}}
+    \textbf{[Nombre de tu Universidad]} & \textbf{[Mes Año] -- Presente} \\
+    \textit{[Nombre de tu Licenciatura o Ingeniería]} & \textit{[Ciudad, Estado]}
+\end{tabularx}
+\vspace{2pt}
+\begin{itemize}[leftmargin=12pt, itemsep=1pt, topsep=1pt, parsep=0pt]
+    \item \small \textbf{Áreas de formación relevantes:} [Materia clave 1], [Materia clave 2], [Materia clave 3] y [Materia clave 4].
+\end{itemize}
+\vspace{-4pt}
+
+%---------- HABILIDADES ----------
+\section{Habilidades y Herramientas}
+\begin{itemize}[leftmargin=12pt, itemsep=2pt, topsep=2pt, parsep=0pt]
+    \item \small \textbf{[Categoría 1, ej. Software / Herramientas]:} [Herramienta 1], [Herramienta 2], [Herramienta 3].
+    \item \textbf{[Categoría 2, ej. Análisis / Datos / Gestión]:} Microsoft Excel (tablas dinámicas, fórmulas avanzadas), Google Sheets, [otra herramienta].
+    \item \textbf{[Categoría 3, ej. Conocimientos Técnicos de Carrera]:} [Competencia 1], [Competencia 2], [Competencia 3].
+    \item \textbf{Colaboración y Productividad:} Google Workspace, Microsoft Office, [Notion / Trello / GitHub / Canva / etc.].
+\end{itemize}
+\vspace{-4pt}
+
+%---------- PROYECTOS O EXPERIENCIA ----------
+\section{Proyectos y Experiencia Destacada}
+
+\begin{tabularx}{\textwidth}{@{}X r@{}}
+    \textbf{[Nombre del Proyecto o Experiencia 1]} & \textit{[Herramienta 1 $\cdot$ Herramienta 2]}
+\end{tabularx}
+\begin{itemize}[leftmargin=12pt, itemsep=1pt, topsep=1pt, parsep=0pt]
+    \item \small [Verbo de acción en pasado: Diseñé / Desarrollé / Analicé / Coordiné] [qué hiciste] para [contexto o problema real].
+    \item [Logro concreto]: reduciendo [tiempo/errores] o mejorando [indicador o proceso] mediante [herramienta o metodología].
+\end{itemize}
+\vspace{3pt}
+
+\begin{tabularx}{\textwidth}{@{}X r@{}}
+    \textbf{[Nombre del Proyecto o Experiencia 2]} & \textit{[Herramienta 1 $\cdot$ Herramienta 2]}
+\end{tabularx}
+\begin{itemize}[leftmargin=12pt, itemsep=1pt, topsep=1pt, parsep=0pt]
+    \item \small [Verbo de acción] [descripción concreta de tu aportación técnica o analítica].
+    \item [Verbo de acción] [resultado, entregable o metodología aplicada].
+\end{itemize}
+\vspace{3pt}
+
+\begin{tabularx}{\textwidth}{@{}X r@{}}
+    \textbf{[Servicio Social / Voluntariado / Proyecto Académico 3]} & \textit{[Área o Herramientas]}
+\end{tabularx}
+\begin{itemize}[leftmargin=12pt, itemsep=1pt, topsep=1pt, parsep=0pt]
+    \item \small [Verbo de acción] [actividad principal y herramientas utilizadas].
+    \item [Verbo de acción] [resultado o aprendizaje aplicado].
+\end{itemize}
+\vspace{-4pt}
+
+%---------- CURSOS Y CERTIFICACIONES ----------
+\section{Cursos, Certificaciones y Eventos}
+\begin{itemize}[leftmargin=12pt, itemsep=1.5pt, topsep=2pt, parsep=0pt]
+    \item \small \textbf{[Nombre del Curso o Certificación 1]} -- [Institución] \hfill \textit{Completado}
+    \item \textbf{[Nombre del Curso o Certificación 2]} -- [Institución] \hfill \textit{En progreso}
+    \item \textbf{[Taller, Congreso o Evento Relevante]} -- [Organizador] \hfill \textit{Asistente}
+\end{itemize}
+\vspace{-4pt}
+
+%---------- IDIOMAS ----------
+\section{Idiomas}
+\small \textbf{Español:} Nativo $\;\;|\;\;$ \textbf{Inglés:} [Nivel, ej. Intermedio B1 / Avanzado C1] $\;\;|\;\;$ \textbf{[Otro idioma opcional]:} [Nivel]
+
+\end{document}

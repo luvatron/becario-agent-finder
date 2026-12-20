@@ -1,0 +1,3 @@
+python-jobspy>=1.1.75
+requests>=2.31.0
+python-dotenv>=1.0.1

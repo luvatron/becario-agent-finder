@@ -1,0 +1,94 @@
+{
+  "description": "Configuración generalizable de búsqueda de vacantes para estudiantes de cualquier carrera. Copia este archivo a config/busquedas.json y personaliza los términos, ubicación y país.",
+  "exclude_us_locations_for_non_us_regions": true,
+  "enable_getonboard": true,
+  "getonboard_allowed_countries": ["mexico", "méxico", "remote", "anywhere"],
+  "intern_keywords": [
+    "intern",
+    "internship",
+    "becario",
+    "becaria",
+    "practicante",
+    "prácticas",
+    "practicas",
+    "trainee",
+    "pasante",
+    "semillero",
+    "co-op",
+    "coop",
+    "apprentice",
+    "student",
+    "estudiante",
+    "early career",
+    "early talent"
+  ],
+  "exclude_title_keywords": [
+    "senior",
+    "sr.",
+    "staff ",
+    "principal ",
+    "lead ",
+    "manager",
+    "gerente",
+    "director",
+    "jefe ",
+    "architect",
+    "vp ",
+    "head of",
+    "coordinador senior"
+  ],
+  "searches": [
+    {
+      "label": "Local - Área Principal 1 (Ejemplo: Datos / Análisis / Excel)",
+      "search_term": "becario analisis datos excel",
+      "location": "Ciudad de México, México",
+      "country_indeed": "Mexico",
+      "is_remote": false,
+      "region": "LOCAL-CDMX",
+      "sites": ["indeed", "linkedin"]
+    },
+    {
+      "label": "Local - Área Principal 2 (Ejemplo: Sistemas / Tecnología / Software)",
+      "search_term": "becario sistemas tecnologia software",
+      "location": "Ciudad de México, México",
+      "country_indeed": "Mexico",
+      "is_remote": false,
+      "region": "LOCAL-CDMX",
+      "sites": ["indeed", "linkedin"]
+    },
+    {
+      "label": "Local - Área Alternativa (Ejemplo: Administración / Finanzas / Operaciones)",
+      "search_term": "becario administracion finanzas operaciones",
+      "location": "Ciudad de México, México",
+      "country_indeed": "Mexico",
+      "is_remote": false,
+      "region": "LOCAL-CDMX",
+      "sites": ["indeed", "linkedin"]
+    },
+    {
+      "label": "Remoto - Becario / Practicante",
+      "search_term": "becario practicante",
+      "location": "México",
+      "country_indeed": "Mexico",
+      "is_remote": true,
+      "region": "LOCAL-REMOTE",
+      "sites": ["indeed", "linkedin"]
+    }
+  ],
+  "jsearch_queries": [
+    {
+      "query": "becario practicante Ciudad de Mexico",
+      "region": "LOCAL-CDMX",
+      "remote_only": false
+    }
+  ],
+  "adzuna_queries": [
+    {
+      "country": "mx",
+      "what": "becario practicante",
+      "where": "Ciudad de México",
+      "region": "LOCAL-CDMX",
+      "is_remote": false
+    }
+  ]
+}

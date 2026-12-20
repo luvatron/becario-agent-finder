@@ -1,0 +1,25 @@
+# Entorno virtual y caché de Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Secretos y variables de entorno
+.env
+
+# Datos personales del estudiante (no subir a repos públicos)
+config/perfil.md
+config/busquedas.json
+data/
+reportes/
+cv/
+
+# Archivos temporales de LaTeX / OS
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+.DS_Store
+Thumbs.db

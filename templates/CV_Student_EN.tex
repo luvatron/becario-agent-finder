@@ -1,0 +1,106 @@
+%-------------------------
+% University Student Resume Template (1 page, ATS-friendly)
+% Adaptable to any major — Ready to compile on Overleaf (pdfLaTeX)
+%-------------------------
+
+\documentclass[letterpaper,10pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage[left=0.55in,right=0.55in,top=0.45in,bottom=0.45in]{geometry}
+
+\definecolor{accent}{RGB}{24, 58, 98}
+
+\titleformat{\section}{
+  \vspace{-6pt}\scshape\raggedright\large\bfseries\color{accent}
+}{}{0em}{}[\color{accent}\titlerule \vspace{-4pt}]
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+\begin{document}
+
+%---------- HEADER ----------
+\begin{center}
+    {\LARGE \textbf{Your Full Name}} \\[4pt]
+    \small
+    City, Country $\;|\;$
+    \href{mailto:your.email@example.com}{your.email@example.com} $\;|\;$
+    +XX XXX XXX XXXX \\[2pt]
+    \href{https://www.linkedin.com/in/your-username/}{linkedin.com/in/your-username}
+    % Optional: add Portfolio or GitHub if relevant to your major
+    % $\;|\;$ \href{https://github.com/your-username}{github.com/your-username}
+\end{center}
+\vspace{-6pt}
+
+%---------- PROFESSIONAL SUMMARY ----------
+\section{Professional Summary}
+\small
+Undergraduate student pursuing a \textbf{B.S./B.A. in [Your Major] ([University])} with a focus on \textbf{[Target Area 1], [Target Area 2], and [Target Area 3]}. Hands-on experience with [mention 2--3 key tools or projects from your major]. \textbf{Available [X] hours/day ([morning/afternoon] shift, flexible academic schedule)} for internship roles in [City] or remote.
+\vspace{-2pt}
+
+%---------- EDUCATION ----------
+\section{Education}
+\begin{tabularx}{\textwidth}{@{}X r@{}}
+    \textbf{[University Name]} & \textbf{[Month Year] -- Present} \\
+    \textit{B.S./B.A. in [Your Major]} & \textit{[City, Country]}
+\end{tabularx}
+\vspace{2pt}
+\begin{itemize}[leftmargin=12pt, itemsep=1pt, topsep=1pt, parsep=0pt]
+    \item \small \textbf{Relevant Coursework:} [Course 1], [Course 2], [Course 3], and [Course 4].
+\end{itemize}
+\vspace{-4pt}
+
+%---------- SKILLS ----------
+\section{Skills \& Tools}
+\begin{itemize}[leftmargin=12pt, itemsep=2pt, topsep=2pt, parsep=0pt]
+    \item \small \textbf{[Category 1, e.g., Core Tools / Software]:} [Tool 1], [Tool 2], [Tool 3].
+    \item \textbf{[Category 2, e.g., Data \& Analysis]:} Microsoft Excel (pivot tables, advanced formulas), Google Sheets, [Other Tool].
+    \item \textbf{[Category 3, e.g., Domain Knowledge]:} [Skill 1], [Skill 2], [Skill 3].
+    \item \textbf{Productivity \& Collaboration:} Google Workspace, Microsoft Office, [Notion / Trello / GitHub / Figma / etc.].
+\end{itemize}
+\vspace{-4pt}
+
+%---------- PROJECTS / EXPERIENCE ----------
+\section{Projects \& Experience}
+
+\begin{tabularx}{\textwidth}{@{}X r@{}}
+    \textbf{[Project or Experience Title 1]} & \textit{[Tool 1 $\cdot$ Tool 2]}
+\end{tabularx}
+\begin{itemize}[leftmargin=12pt, itemsep=1pt, topsep=1pt, parsep=0pt]
+    \item \small [Action verb: Designed / Built / Analyzed / Coordinated] [what you did] for [real-world or academic context].
+    \item [Concrete outcome]: reducing [errors/time] or improving [process/metric] using [tool or method].
+\end{itemize}
+\vspace{3pt}
+
+\begin{tabularx}{\textwidth}{@{}X r@{}}
+    \textbf{[Project or Experience Title 2]} & \textit{[Tool 1 $\cdot$ Tool 2]}
+\end{tabularx}
+\begin{itemize}[leftmargin=12pt, itemsep=1pt, topsep=1pt, parsep=0pt]
+    \item \small [Action verb] [specific technical, analytical, or operational contribution].
+    \item [Action verb] [deliverable or measurable impact].
+\end{itemize}
+\vspace{-4pt}
+
+%---------- COURSES & CERTIFICATIONS ----------
+\section{Courses, Certifications \& Events}
+\begin{itemize}[leftmargin=12pt, itemsep=1.5pt, topsep=2pt, parsep=0pt]
+    \item \small \textbf{[Course or Certification 1]} -- [Institution] \hfill \textit{Completed}
+    \item \textbf{[Course or Certification 2]} -- [Institution] \hfill \textit{In Progress}
+    \item \textbf{[Relevant Workshop or Conference]} -- [Organizer] \hfill \textit{Attendee}
+\end{itemize}
+\vspace{-4pt}
+
+%---------- LANGUAGES ----------
+\section{Languages}
+\small \textbf{Spanish:} Native $\;\;|\;\;$ \textbf{English:} [Level, e.g., Intermediate B1 / Fluent C1] $\;\;|\;\;$ \textbf{[Optional Language]:} [Level]
+
+\end{document}
