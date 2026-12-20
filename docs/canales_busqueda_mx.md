@@ -5,6 +5,7 @@ Además de ejecutar el script automático (`scripts/buscar_vacantes.py`), combin
 ---
 
 ## 1. Canales Automáticos (integrados en `scripts/buscar_vacantes.py`)
+- **Portales propios de empresas** (`config/portales_empresas.example.json`) — Consulta directa a las APIs de **Workday, Greenhouse, Lever, Ashby, SmartRecruiters y Amazon Jobs** en 32 empresas de Consumo Masivo, Banca, Finanzas, Manufactura, Automotriz, Operaciones, Marketing y Tecnología (muchas vacantes corporativas se publican solo ahí).
 - **LinkedIn Jobs** — Multinacionales, consultoras y empresas medianas.
 - **Indeed** — Alto volumen en casi todas las carreras y ciudades.
 - **Get on Board** *(opcional)* — Startups y empresas digitales en México y LATAM (ideal para TI, Datos, Diseño UX/UI, Producto y Marketing Digital).

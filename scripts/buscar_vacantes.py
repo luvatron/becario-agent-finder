@@ -3,18 +3,27 @@
 Buscador generalizado de vacantes de Becario / Practicante / Intern / Trainee
 para estudiantes universitarios de cualquier carrera.
 
-Lee la configuración de búsquedas y filtros desde config/busquedas.json
-(o config/busquedas.example.json como respaldo), combina python-jobspy
-(LinkedIn, Indeed), Get on Board (opcional) y APIs opcionales (JSearch, Adzuna),
-deduplica resultados en data/vacantes_vistas.json y guarda los hallazgos nuevos
-en data/ultimas_vacantes.json.
+Combina dos grupos independientes de fuentes:
+  1. Portales propios de empresas (Greenhouse, Lever, Ashby, Workday, SmartRecruiters, Amazon)
+     configurados en config/portales_empresas.json (respaldo: config/portales_empresas.example.json).
+  2. Bolsas de trabajo (LinkedIn, Indeed vía python-jobspy; Get on Board opcional;
+     JSearch y Adzuna opcionales) configuradas en config/busquedas.json
+     (respaldo: config/busquedas.example.json).
+
+Guarda resultados separados para generar dos reportes independientes:
+  - data/ultimas_vacantes_bolsas.json
+  - data/ultimas_vacantes_portales_empresas.json
+  - data/ultimas_vacantes.json (resumen combinado)
+
+Las vacantes NO se marcan como vistas durante la búsqueda para evitar perderlas si falla
+la generación del reporte; se marcan después ejecutando `--mark-seen`.
 """
 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
+import logging
 import os
 import re
 import sys
@@ -30,33 +39,42 @@ try:
 except ImportError:
     scrape_jobs = None  # type: ignore
 
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from filtros import (  # noqa: E402
+    build_title_filter,
+    coerce_bool,
+    is_allowed_board_location,
+    make_job_id,
+    make_title_company_key,
+)
+from portales_empresas import (  # noqa: E402
+    fetch_company_portals,
+    load_portals_config,
+    resolve_portals_config_path,
+)
+
 ROOT_DIR = Path(__file__).resolve().parents[1]
 CONFIG_DIR = ROOT_DIR / "config"
 DATA_DIR = ROOT_DIR / "data"
 SEEN_FILE = DATA_DIR / "vacantes_vistas.json"
 OUTPUT_FILE = DATA_DIR / "ultimas_vacantes.json"
-
-US_LOCATION_PATTERN = re.compile(
-    r"(\bUSA\b|\bUnited States\b|,\s*(AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)\b)",
-    re.IGNORECASE,
-)
+OUTPUT_BOARDS_FILE = DATA_DIR / "ultimas_vacantes_bolsas.json"
+OUTPUT_PORTALS_FILE = DATA_DIR / "ultimas_vacantes_portales_empresas.json"
 
 
 def clean_text(value: Any, max_len: int | None = None) -> str:
     if value is None:
         return ""
     text = str(value)
-    if text.lower() in ("nan", "none", "nat"):
+    if text.lower() in ("nan", "none", "nat", "<na>"):
         return ""
     text = re.sub(r"\s+", " ", text).strip()
     if max_len and len(text) > max_len:
         return text[: max_len - 3] + "..."
     return text
-
-
-def make_job_id(title: str, company: str, url: str) -> str:
-    base = url.split("?")[0].strip().lower() if url else f"{title.lower()}|{company.lower()}"
-    return hashlib.sha256(base.encode("utf-8")).hexdigest()[:16]
 
 
 def load_config(config_path: str | None) -> tuple[dict[str, Any], Path]:
@@ -73,38 +91,6 @@ def load_config(config_path: str | None) -> tuple[dict[str, Any], Path]:
     return json.loads(path.read_text(encoding="utf-8")), path
 
 
-def build_title_filter(cfg: dict[str, Any]):
-    intern_keywords = cfg.get("intern_keywords") or [
-        "intern",
-        "internship",
-        "becario",
-        "becaria",
-        "practicante",
-        "trainee",
-        "pasante",
-    ]
-    exclude_keywords = [k.lower() for k in (cfg.get("exclude_title_keywords") or [])]
-    pattern = re.compile(
-        r"\b(" + "|".join(re.escape(k) for k in intern_keywords) + r")\b",
-        re.IGNORECASE,
-    )
-
-    def is_intern_relevant(title: str) -> bool:
-        t = title.lower()
-        if any(bad in t for bad in exclude_keywords):
-            return False
-        return bool(pattern.search(title))
-
-    return is_intern_relevant
-
-
-def is_location_allowed(location: str, region_tag: str, exclude_us_for_non_us: bool) -> bool:
-    if exclude_us_for_non_us and not region_tag.upper().startswith("US"):
-        if US_LOCATION_PATTERN.search(location):
-            return False
-    return True
-
-
 def load_seen() -> dict[str, dict[str, str]]:
     if not SEEN_FILE.exists():
         return {}
@@ -117,6 +103,19 @@ def load_seen() -> dict[str, dict[str, str]]:
 def save_seen(seen: dict[str, dict[str, str]]) -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     SEEN_FILE.write_text(json.dumps(seen, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+class _JobSpyErrorCollector(logging.Handler):
+    """Captura errores que JobSpy registra en su logger (ej. bloqueos HTTP 429 de LinkedIn)."""
+
+    def __init__(self) -> None:
+        super().__init__(level=logging.WARNING)
+        self.messages: list[str] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        msg = record.getMessage()
+        if record.levelno >= logging.ERROR or "skipping job" not in msg:
+            self.messages.append(f"{record.name}: {msg}")
 
 
 def fetch_jobspy(
@@ -132,26 +131,39 @@ def fetch_jobspy(
         warnings.append("python-jobspy no está instalado en el entorno actual.")
         return jobs, warnings
 
-    exclude_us = bool(cfg.get("exclude_us_locations_for_non_us_regions", True))
+    jobspy_logger = logging.getLogger("jobspy")
+    collector = _JobSpyErrorCollector()
+    jobspy_logger.addHandler(collector)
 
-    for search in cfg.get("searches", []):
-        label = search.get("label", search.get("search_term", "Búsqueda"))
-        try:
-            df = scrape_jobs(
-                site_name=search.get("sites", ["indeed", "linkedin"]),
-                search_term=search["search_term"],
-                location=search.get("location", ""),
-                results_wanted=results_wanted,
-                hours_old=hours_old,
-                country_indeed=search.get("country_indeed", "Mexico"),
-                is_remote=bool(search.get("is_remote", False)),
-                fetch_description=True,
-                verbose=0,
-            )
+    try:
+        for search in cfg.get("searches", []):
+            label = search.get("label", search.get("search_term", "Búsqueda"))
+            collector.messages.clear()
+            try:
+                df = scrape_jobs(
+                    site_name=search.get("sites", ["indeed", "linkedin"]),
+                    search_term=search["search_term"],
+                    location=search.get("location", ""),
+                    results_wanted=results_wanted,
+                    hours_old=hours_old,
+                    country_indeed=search.get("country_indeed", "Mexico"),
+                    is_remote=bool(search.get("is_remote", False)),
+                    fetch_description=True,
+                    verbose=0,
+                )
+            except Exception as exc:
+                warnings.append(f"JobSpy [{label}]: {exc}")
+                continue
+            finally:
+                for msg in dict.fromkeys(collector.messages):
+                    warnings.append(f"JobSpy [{label}]: {msg}")
+
             if df is None or df.empty:
                 continue
 
             region = search.get("region", "LOCAL")
+            default_remote = bool(search.get("is_remote", False))
+
             for _, row in df.iterrows():
                 title = clean_text(row.get("title"))
                 company = clean_text(row.get("company"))
@@ -159,7 +171,8 @@ def fetch_jobspy(
                 if not title or not url or not is_intern_relevant(title):
                     continue
                 loc = clean_text(row.get("location")) or search.get("location", "")
-                if not is_location_allowed(loc, region, exclude_us):
+                is_remote = coerce_bool(row.get("is_remote"), default=default_remote)
+                if not is_allowed_board_location(loc, region, cfg, is_remote=is_remote):
                     continue
 
                 jobs.append(
@@ -169,9 +182,7 @@ def fetch_jobspy(
                         "company": company or "No especificada",
                         "location": loc,
                         "region_tag": region,
-                        "is_remote": bool(row.get("is_remote"))
-                        if row.get("is_remote") is not None
-                        else bool(search.get("is_remote", False)),
+                        "is_remote": is_remote,
                         "site": clean_text(row.get("site")),
                         "date_posted": clean_text(row.get("date_posted")),
                         "job_type": clean_text(row.get("job_type")),
@@ -180,20 +191,24 @@ def fetch_jobspy(
                         "source_query": label,
                     }
                 )
-        except Exception as exc:
-            warnings.append(f"JobSpy [{label}]: {exc}")
+    finally:
+        jobspy_logger.removeHandler(collector)
 
     return jobs, warnings
 
 
 def fetch_getonboard(cfg: dict[str, Any], is_intern_relevant) -> tuple[list[dict[str, Any]], list[str]]:
-    """Consulta la API pública de Get on Board (ideal para roles digitales, tech, diseño y producto en LATAM)."""
+    """Consulta la API pública de Get on Board (ideal para roles digitales, diseño, marketing, producto y TI)."""
     jobs: list[dict[str, Any]] = []
     warnings: list[str] = []
     if not cfg.get("enable_getonboard", False):
         return jobs, warnings
 
-    allowed_countries = {c.lower() for c in cfg.get("getonboard_allowed_countries", ["remote", "anywhere"])}
+    allowed_raw = cfg.get("getonboard_allowed_countries", ["mexico", "méxico", "remote", "anywhere"])
+    allowed_all = {str(c).strip().lower() for c in allowed_raw if str(c).strip()}
+    allow_global_remote = bool(allowed_all & {"remote", "anywhere", "latam"})
+    allowed_specific_countries = allowed_all - {"remote", "anywhere", "latam"}
+
     queries = ["becario", "practicante", "trainee", "intern"]
     seen_gob: set[str] = set()
 
@@ -213,15 +228,26 @@ def fetch_getonboard(cfg: dict[str, Any], is_intern_relevant) -> tuple[list[dict
                     continue
 
                 countries = [clean_text(c) for c in (attrs.get("countries") or []) if clean_text(c)]
-                is_remote = bool(attrs.get("remote"))
                 countries_lower = {c.lower() for c in countries}
-                if allowed_countries and not (is_remote or any(c in allowed_countries for c in countries_lower)):
+                remote_modality = clean_text(attrs.get("remote_modality")).lower()
+                is_remote = bool(attrs.get("remote")) and remote_modality in ("", "fully_remote", "remote")
+
+                in_allowed_country = bool(countries_lower & allowed_specific_countries) if allowed_specific_countries else True
+
+                if is_remote and (in_allowed_country or (allow_global_remote and not countries)):
+                    region_tag = "REMOTE-LATAM"
+                elif in_allowed_country and countries:
+                    region_tag = "LOCAL-POR-CONFIRMAR"
+                else:
                     continue
 
                 seen_gob.add(url)
                 company_data = (attrs.get("company") or {}).get("data") or {}
                 company = clean_text((company_data.get("attributes") or {}).get("name")) or "Ver en Get on Board"
-                loc = ", ".join(countries) if countries else ("Remoto" if is_remote else "No especificada")
+                loc = ", ".join(countries) if countries else "Remoto LATAM"
+                if region_tag == "LOCAL-POR-CONFIRMAR":
+                    loc = f"{loc} ({remote_modality or 'presencial'}; ciudad por confirmar en el enlace)"
+
                 desc_parts = [
                     clean_text(attrs.get("description_headline")),
                     clean_text(attrs.get("description")),
@@ -240,11 +266,11 @@ def fetch_getonboard(cfg: dict[str, Any], is_intern_relevant) -> tuple[list[dict
                         "title": title,
                         "company": company,
                         "location": loc,
-                        "region_tag": "REMOTE-LATAM" if is_remote else "LOCAL",
+                        "region_tag": region_tag,
                         "is_remote": is_remote,
                         "site": "getonboard",
                         "date_posted": date_str,
-                        "job_type": clean_text(attrs.get("modality")),
+                        "job_type": remote_modality or ("remote" if is_remote else "on_site"),
                         "url": url,
                         "description": description,
                         "source_query": f"Get on Board: {q}",
@@ -293,6 +319,9 @@ def fetch_jsearch(cfg: dict[str, Any], is_intern_relevant, api_key: str) -> tupl
                     clean_text(item.get("job_country")),
                 ]
                 loc = ", ".join(p for p in loc_parts if p) or region
+                is_remote_job = coerce_bool(item.get("job_is_remote"), default=remote_only)
+                if not is_allowed_board_location(loc, region, cfg, is_remote=is_remote_job):
+                    continue
                 jobs.append(
                     {
                         "id": make_job_id(title, company, url),
@@ -300,7 +329,7 @@ def fetch_jsearch(cfg: dict[str, Any], is_intern_relevant, api_key: str) -> tupl
                         "company": company or "No especificada",
                         "location": loc,
                         "region_tag": region,
-                        "is_remote": bool(item.get("job_is_remote")),
+                        "is_remote": is_remote_job,
                         "site": "jsearch",
                         "date_posted": clean_text(item.get("job_posted_at_datetime_utc"))[:10],
                         "job_type": clean_text(item.get("job_employment_type")),
@@ -351,6 +380,8 @@ def fetch_adzuna(
                 if not title or not url or not is_intern_relevant(title):
                     continue
                 loc = clean_text((item.get("location") or {}).get("display_name")) or region
+                if not is_allowed_board_location(loc, region, cfg, is_remote=is_remote):
+                    continue
                 jobs.append(
                     {
                         "id": make_job_id(title, company, url),
@@ -372,6 +403,37 @@ def fetch_adzuna(
     return jobs, warnings
 
 
+def mark_last_results_as_seen() -> int:
+    """Marca como vistas las vacantes de la última búsqueda después de guardar los reportes."""
+    if not OUTPUT_FILE.exists():
+        print(
+            json.dumps(
+                {"status": "error", "message": f"No existe {OUTPUT_FILE}; corre primero la búsqueda."},
+                ensure_ascii=False,
+            )
+        )
+        return 1
+    payload = json.loads(OUTPUT_FILE.read_text(encoding="utf-8"))
+    vacancies = payload.get("vacancies", [])
+    seen = load_seen()
+    now_iso = datetime.now(timezone.utc).isoformat()
+    added = 0
+    for job in vacancies:
+        jid = job.get("id")
+        if not jid or jid in seen:
+            continue
+        seen[jid] = {
+            "title": job.get("title", ""),
+            "company": job.get("company", ""),
+            "url": job.get("url", ""),
+            "first_seen": now_iso,
+        }
+        added += 1
+    save_seen(seen)
+    print(json.dumps({"status": "ok", "marked_as_seen": added, "total_seen": len(seen)}, ensure_ascii=False, indent=2))
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Busca vacantes de Becario / Practicante / Intern para cualquier carrera."
@@ -380,97 +442,225 @@ def main() -> int:
         "--config",
         type=str,
         default=None,
-        help="Ruta al JSON de búsquedas (default: config/busquedas.json o config/busquedas.example.json)",
+        help="Ruta al JSON de búsquedas en bolsas (default: config/busquedas.json o config/busquedas.example.json)",
     )
-    parser.add_argument("--hours-old", type=int, default=168, help="Antigüedad máxima en horas (default: 168)")
-    parser.add_argument("--results-per-query", type=int, default=12, help="Resultados por búsqueda (default: 12)")
+    parser.add_argument(
+        "--portals-config",
+        type=str,
+        default=None,
+        help="Ruta al JSON de portales de empresas (default: config/portales_empresas.json o config/portales_empresas.example.json)",
+    )
+    parser.add_argument("--hours-old", type=int, default=168, help="Antigüedad máxima en horas para bolsas (default: 168)")
+    parser.add_argument("--results-per-query", type=int, default=12, help="Resultados por búsqueda en bolsas (default: 12)")
     parser.add_argument("--include-seen", action="store_true", help="Incluir vacantes ya vistas anteriormente")
-    parser.add_argument("--no-mark-seen", action="store_true", help="No guardar resultados en vacantes_vistas.json")
+    parser.add_argument(
+        "--no-mark-seen",
+        action="store_true",
+        help="(Obsoleto, se ignora) La búsqueda ya no marca vacantes automáticamente; usa --mark-seen después de reportar.",
+    )
+    parser.add_argument(
+        "--mark-seen",
+        action="store_true",
+        help="Marcar como vistas las vacantes de la última búsqueda (data/ultimas_vacantes.json) y salir.",
+    )
+    parser.add_argument("--only-portals", action="store_true", help="Consultar únicamente portales propios de empresas")
+    parser.add_argument("--skip-portals", action="store_true", help="Omitir la consulta a portales propios de empresas")
+    parser.add_argument(
+        "--companies",
+        type=str,
+        default="",
+        help="Filtrar empresas específicas de portales_empresas.json separadas por coma (ej. 'P&G,Amazon,BBVA')",
+    )
+    parser.add_argument("--list-portals", action="store_true", help="Mostrar los portales de empresas configurados y salir")
     args = parser.parse_args()
+
+    if args.mark_seen:
+        return mark_last_results_as_seen()
+
+    portals_config_path = resolve_portals_config_path(CONFIG_DIR, args.portals_config)
+
+    if args.list_portals:
+        companies, loc_cfg = load_portals_config(portals_config_path)
+        summary = [
+            {
+                "name": c.get("name"),
+                "ats": c.get("ats"),
+                "category": c.get("category", ""),
+                "enabled": c.get("enabled", True),
+            }
+            for c in companies
+        ]
+        print(
+            json.dumps(
+                {
+                    "config": str(portals_config_path),
+                    "location_filter": loc_cfg,
+                    "total": len(summary),
+                    "companies": summary,
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0
 
     load_dotenv(ROOT_DIR / ".env")
     cfg, used_config_path = load_config(args.config)
     is_intern_relevant = build_title_filter(cfg)
 
-    all_jobs: list[dict[str, Any]] = []
-    warnings: list[str] = []
+    portal_jobs_raw: list[dict[str, Any]] = []
+    board_jobs_raw: list[dict[str, Any]] = []
+    portal_warnings: list[str] = []
+    board_warnings: list[str] = []
+    portals_stats: dict[str, int] = {
+        "portals_checked": 0,
+        "portals_ok": 0,
+        "portals_failed": 0,
+        "jobs_found": 0,
+    }
 
-    js_jobs, js_warn = fetch_jobspy(
-        cfg=cfg,
-        is_intern_relevant=is_intern_relevant,
-        hours_old=args.hours_old,
-        results_wanted=args.results_per_query,
-    )
-    all_jobs.extend(js_jobs)
-    warnings.extend(js_warn)
+    if not args.skip_portals:
+        only_companies = [c.strip() for c in args.companies.split(",") if c.strip()] if args.companies else None
+        p_jobs, p_warn, portals_stats = fetch_company_portals(
+            config_path=portals_config_path,
+            is_intern_relevant=is_intern_relevant,
+            only_companies=only_companies,
+        )
+        portal_jobs_raw.extend(p_jobs)
+        portal_warnings.extend(p_warn)
 
-    gob_jobs, gob_warn = fetch_getonboard(cfg=cfg, is_intern_relevant=is_intern_relevant)
-    all_jobs.extend(gob_jobs)
-    warnings.extend(gob_warn)
-
-    jsearch_key = os.getenv("JSEARCH_API_KEY", "").strip()
-    if jsearch_key:
-        j_jobs, j_warn = fetch_jsearch(cfg=cfg, is_intern_relevant=is_intern_relevant, api_key=jsearch_key)
-        all_jobs.extend(j_jobs)
-        warnings.extend(j_warn)
-
-    adzuna_id = os.getenv("ADZUNA_APP_ID", "").strip()
-    adzuna_key = os.getenv("ADZUNA_APP_KEY", "").strip()
-    if adzuna_id and adzuna_key:
-        a_jobs, a_warn = fetch_adzuna(
+    if not args.only_portals:
+        js_jobs, js_warn = fetch_jobspy(
             cfg=cfg,
             is_intern_relevant=is_intern_relevant,
-            app_id=adzuna_id,
-            app_key=adzuna_key,
+            hours_old=args.hours_old,
+            results_wanted=args.results_per_query,
         )
-        all_jobs.extend(a_jobs)
-        warnings.extend(a_warn)
+        board_jobs_raw.extend(js_jobs)
+        board_warnings.extend(js_warn)
+
+        gob_jobs, gob_warn = fetch_getonboard(cfg=cfg, is_intern_relevant=is_intern_relevant)
+        board_jobs_raw.extend(gob_jobs)
+        board_warnings.extend(gob_warn)
+
+        jsearch_key = os.getenv("JSEARCH_API_KEY", "").strip()
+        if jsearch_key:
+            j_jobs, j_warn = fetch_jsearch(cfg=cfg, is_intern_relevant=is_intern_relevant, api_key=jsearch_key)
+            board_jobs_raw.extend(j_jobs)
+            board_warnings.extend(j_warn)
+
+        adzuna_id = os.getenv("ADZUNA_APP_ID", "").strip()
+        adzuna_key = os.getenv("ADZUNA_APP_KEY", "").strip()
+        if adzuna_id and adzuna_key:
+            a_jobs, a_warn = fetch_adzuna(
+                cfg=cfg,
+                is_intern_relevant=is_intern_relevant,
+                app_id=adzuna_id,
+                app_key=adzuna_key,
+            )
+            board_jobs_raw.extend(a_jobs)
+            board_warnings.extend(a_warn)
 
     seen = load_seen()
-    unique_new: list[dict[str, Any]] = []
-    batch_ids: set[str] = set()
+    seen_tc_keys = {
+        k
+        for entry in seen.values()
+        if isinstance(entry, dict)
+        and (k := make_title_company_key(entry.get("title", ""), entry.get("company", "")))
+    }
     now_iso = datetime.now(timezone.utc).isoformat()
 
-    for job in all_jobs:
-        jid = job["id"]
-        if jid in batch_ids:
-            continue
-        batch_ids.add(jid)
-        if not args.include_seen and jid in seen:
-            continue
-        unique_new.append(job)
+    def _dedup(
+        raw_list: list[dict[str, Any]],
+        seen_ids_batch: set[str],
+        seen_tc_batch: set[str],
+    ) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        for job in raw_list:
+            jid = job["id"]
+            tc_key = make_title_company_key(job.get("title", ""), job.get("company", ""))
+            if jid in seen_ids_batch or (tc_key and tc_key in seen_tc_batch):
+                continue
+            seen_ids_batch.add(jid)
+            if tc_key:
+                seen_tc_batch.add(tc_key)
+            if not args.include_seen:
+                if jid in seen or (tc_key and tc_key in seen_tc_keys):
+                    continue
+            out.append(job)
+        return out
 
-    if not args.no_mark_seen and unique_new:
-        for job in unique_new:
-            seen[job["id"]] = {
-                "title": job["title"],
-                "company": job["company"],
-                "url": job["url"],
-                "first_seen": now_iso,
-            }
-        save_seen(seen)
+    batch_ids: set[str] = set()
+    batch_tc: set[str] = set()
+    unique_portals = _dedup(portal_jobs_raw, batch_ids, batch_tc)
+    unique_boards = _dedup(board_jobs_raw, batch_ids, batch_tc)
+    unique_all = unique_portals + unique_boards
+    all_warnings = portal_warnings + board_warnings
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    payload = {
+
+    if not args.skip_portals:
+        portals_payload = {
+            "generated_at": now_iso,
+            "source_group": "company_portals",
+            "portals_config_used": str(portals_config_path),
+            "company_portals_stats": portals_stats,
+            "total_fetched_before_dedup": len(portal_jobs_raw),
+            "new_vacancies_count": len(unique_portals),
+            "warnings": portal_warnings,
+            "vacancies": unique_portals,
+        }
+        OUTPUT_PORTALS_FILE.write_text(json.dumps(portals_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    if not args.only_portals:
+        boards_payload = {
+            "generated_at": now_iso,
+            "source_group": "job_boards",
+            "config_used": str(used_config_path),
+            "hours_old": args.hours_old,
+            "total_fetched_before_dedup": len(board_jobs_raw),
+            "new_vacancies_count": len(unique_boards),
+            "warnings": board_warnings,
+            "vacancies": unique_boards,
+        }
+        OUTPUT_BOARDS_FILE.write_text(json.dumps(boards_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    combined_payload = {
         "generated_at": now_iso,
         "config_used": str(used_config_path),
+        "portals_config_used": str(portals_config_path),
         "hours_old": args.hours_old,
-        "total_fetched_before_dedup": len(all_jobs),
-        "new_vacancies_count": len(unique_new),
-        "warnings": warnings,
-        "vacancies": unique_new,
+        "output_files": {
+            "job_boards": None if args.only_portals else str(OUTPUT_BOARDS_FILE),
+            "company_portals": None if args.skip_portals else str(OUTPUT_PORTALS_FILE),
+        },
+        "company_portals_stats": portals_stats,
+        "job_boards_new_count": len(unique_boards),
+        "company_portals_new_count": len(unique_portals),
+        "total_fetched_before_dedup": len(portal_jobs_raw) + len(board_jobs_raw),
+        "new_vacancies_count": len(unique_all),
+        "warnings": all_warnings,
+        "vacancies": unique_all,
     }
-    OUTPUT_FILE.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    OUTPUT_FILE.write_text(json.dumps(combined_payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print(
         json.dumps(
             {
                 "status": "ok",
                 "config_used": str(used_config_path),
-                "output_file": str(OUTPUT_FILE),
-                "total_fetched": len(all_jobs),
-                "new_vacancies_count": len(unique_new),
-                "warnings": warnings,
+                "portals_config_used": str(portals_config_path),
+                "output_files": {
+                    "combined": str(OUTPUT_FILE),
+                    "job_boards": None if args.only_portals else str(OUTPUT_BOARDS_FILE),
+                    "company_portals": None if args.skip_portals else str(OUTPUT_PORTALS_FILE),
+                },
+                "company_portals_stats": portals_stats,
+                "job_boards_new_count": len(unique_boards),
+                "company_portals_new_count": len(unique_portals),
+                "total_fetched": len(portal_jobs_raw) + len(board_jobs_raw),
+                "new_vacancies_count": len(unique_all),
+                "warnings": all_warnings,
             },
             ensure_ascii=False,
             indent=2,

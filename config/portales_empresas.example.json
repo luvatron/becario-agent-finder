@@ -1,0 +1,261 @@
+{
+  "description": "Catálogo multicarrera de portales propios de empresas (Finanzas, Marketing, Administración, Operaciones, Ingeniería, Logística, Banca, Consultoría, Diseño, TI y Datos). Copia este archivo a config/portales_empresas.json si deseas personalizar empresas o ciudades.",
+  "location_filter": {
+    "target_countries": ["México", "Mexico", "MX", "MEX"],
+    "smartrecruiters_country": "mx",
+    "allowed_cities_or_zones": [],
+    "excluded_cities": [],
+    "allow_remote_latam": true,
+    "region_tag_local": "LOCAL",
+    "region_tag_remote": "LOCAL-REMOTE"
+  },
+  "companies": [
+    {
+      "name": "P&G",
+      "ats": "workday",
+      "tenant": "pg",
+      "wd": "wd5",
+      "site": "1000",
+      "category": "Consumo Masivo (Marketing, Finanzas, Operaciones, Ingeniería, Datos)",
+      "enabled": true
+    },
+    {
+      "name": "Amazon",
+      "ats": "amazon",
+      "country_code": "MEX",
+      "category": "E-Commerce / Operaciones / Marketing / Finanzas / Tecnología",
+      "enabled": true
+    },
+    {
+      "name": "Bosch",
+      "ats": "smartrecruiters",
+      "company_id": "BoschGroup",
+      "category": "Industria / Ingeniería / Manufactura / Administración / TI",
+      "enabled": true
+    },
+    {
+      "name": "Continental",
+      "ats": "smartrecruiters",
+      "company_id": "Continental",
+      "category": "Automotriz / Ingeniería Industrial / Calidad / Finanzas",
+      "enabled": true
+    },
+    {
+      "name": "Avery Dennison",
+      "ats": "smartrecruiters",
+      "company_id": "AveryDennison",
+      "category": "Manufactura / Cadena de Suministro / Operaciones / Ventas",
+      "enabled": true
+    },
+    {
+      "name": "HP",
+      "ats": "workday",
+      "tenant": "hp",
+      "wd": "wd5",
+      "site": "ExternalCareerSite",
+      "category": "Corporativo / Negocios / Marketing / Operaciones / Ingeniería",
+      "enabled": true
+    },
+    {
+      "name": "BBVA",
+      "ats": "workday",
+      "tenant": "bbva",
+      "wd": "wd3",
+      "site": "BBVA",
+      "queries": ["becario Mexico"],
+      "category": "Banca / Finanzas / Economía / Administración / Datos / TI",
+      "enabled": true
+    },
+    {
+      "name": "Citi",
+      "ats": "workday",
+      "tenant": "citi",
+      "wd": "wd5",
+      "site": "2",
+      "category": "Banca / Finanzas / Riesgos / Auditoría / Operaciones / TI",
+      "enabled": true
+    },
+    {
+      "name": "Capital One",
+      "ats": "workday",
+      "tenant": "capitalone",
+      "wd": "wd12",
+      "site": "Capital_One",
+      "category": "Banca / Estrategia / Análisis / Tecnología",
+      "enabled": true
+    },
+    {
+      "name": "Mastercard",
+      "ats": "workday",
+      "tenant": "mastercard",
+      "wd": "wd1",
+      "site": "CorporateCareers",
+      "category": "Finanzas / Consultoría / Marketing / Producto / Tecnología",
+      "enabled": true
+    },
+    {
+      "name": "Morgan Stanley",
+      "ats": "workday",
+      "tenant": "ms",
+      "wd": "wd5",
+      "site": "External",
+      "category": "Finanzas / Banca de Inversión / Operaciones / Tecnología",
+      "enabled": true
+    },
+    {
+      "name": "PayPal",
+      "ats": "workday",
+      "tenant": "paypal",
+      "wd": "wd1",
+      "site": "jobs",
+      "category": "Finanzas / Riesgos / Operaciones / Tecnología",
+      "enabled": true
+    },
+    {
+      "name": "Clara",
+      "ats": "greenhouse",
+      "board_token": "clara",
+      "category": "Fintech MX (Finanzas, Operaciones, Ventas, Legal, Producto, TI)",
+      "enabled": true
+    },
+    {
+      "name": "Kavak",
+      "ats": "lever",
+      "board_token": "kavak",
+      "category": "Operaciones / Logística / Finanzas / Marketing / Tecnología",
+      "enabled": true
+    },
+    {
+      "name": "Kueski",
+      "ats": "ashby",
+      "board_token": "kueski",
+      "category": "Fintech MX (Finanzas, Riesgos, Operaciones, Datos, TI)",
+      "enabled": true
+    },
+    {
+      "name": "Fintual",
+      "ats": "lever",
+      "board_token": "fintual",
+      "category": "Inversiones / Finanzas / Diseño / Comunicación / Tecnología",
+      "enabled": true
+    },
+    {
+      "name": "Salesforce",
+      "ats": "workday",
+      "tenant": "salesforce",
+      "wd": "wd12",
+      "site": "External_Career_Site",
+      "category": "Ventas Corporativas / Negocios / Marketing / Consultoría / TI",
+      "enabled": true
+    },
+    {
+      "name": "Cisco",
+      "ats": "workday",
+      "tenant": "cisco",
+      "wd": "wd5",
+      "site": "Cisco_Careers",
+      "category": "Operaciones / Ventas / Ingeniería / Redes / TI",
+      "enabled": true
+    },
+    {
+      "name": "NVIDIA",
+      "ats": "workday",
+      "tenant": "nvidia",
+      "wd": "wd5",
+      "site": "NVIDIAExternalCareerSite",
+      "category": "Ingeniería / IA / Tecnología",
+      "enabled": true
+    },
+    {
+      "name": "Stripe",
+      "ats": "greenhouse",
+      "board_token": "stripe",
+      "category": "Finanzas / Operaciones / Legal / Ventas / Tecnología",
+      "enabled": true
+    },
+    {
+      "name": "Airbnb",
+      "ats": "greenhouse",
+      "board_token": "airbnb",
+      "category": "Operaciones / Marketing / Finanzas / Diseño / Tecnología",
+      "enabled": true
+    },
+    {
+      "name": "Pinterest",
+      "ats": "greenhouse",
+      "board_token": "pinterest",
+      "category": "Marketing / Ventas / Diseño / Producto / Ingeniería",
+      "enabled": true
+    },
+    {
+      "name": "Lyft",
+      "ats": "greenhouse",
+      "board_token": "lyft",
+      "category": "Operaciones / Atención / Ingeniería / Datos",
+      "enabled": true
+    },
+    {
+      "name": "Cloudflare",
+      "ats": "greenhouse",
+      "board_token": "cloudflare",
+      "category": "Ventas / Operaciones / Legal / Redes / Cloud",
+      "enabled": true
+    },
+    {
+      "name": "MongoDB",
+      "ats": "greenhouse",
+      "board_token": "mongodb",
+      "category": "Ventas / Marketing / Operaciones / Datos / Software",
+      "enabled": true
+    },
+    {
+      "name": "Datadog",
+      "ats": "greenhouse",
+      "board_token": "datadog",
+      "category": "Ventas / Operaciones / Cloud / Software",
+      "enabled": true
+    },
+    {
+      "name": "Brex",
+      "ats": "greenhouse",
+      "board_token": "brex",
+      "category": "Finanzas / Operaciones / Ventas / Tecnología",
+      "enabled": true
+    },
+    {
+      "name": "Wizeline",
+      "ats": "greenhouse",
+      "board_token": "wizeline",
+      "category": "Consultoría / Diseño UX / Gestión de Proyectos / TI",
+      "enabled": true
+    },
+    {
+      "name": "Twilio",
+      "ats": "greenhouse",
+      "board_token": "twilio",
+      "category": "Ventas / Operaciones / Producto / Software",
+      "enabled": true
+    },
+    {
+      "name": "GitLab",
+      "ats": "greenhouse",
+      "board_token": "gitlab",
+      "category": "Remoto (Finanzas, RH, Marketing, Legal, Producto, Ingeniería)",
+      "enabled": true
+    },
+    {
+      "name": "Notion",
+      "ats": "ashby",
+      "board_token": "notion",
+      "category": "Marketing / Comunidad / Ventas / Diseño / Software",
+      "enabled": true
+    },
+    {
+      "name": "Western Digital",
+      "ats": "smartrecruiters",
+      "company_id": "WesternDigital",
+      "category": "Ingeniería / Operaciones / Cadena de Suministro / Finanzas",
+      "enabled": true
+    }
+  ]
+}
